@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Secure Document Access | Workspace Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', 'Google Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+            background: linear-gradient(145deg, #f5f7fc 0%, #eef2f6 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .access-card {
+            max-width: 560px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.02);
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 32px 32px 16px 32px;
+            border-bottom: 1px solid #f0f2f5;
+            text-align: center;
+        }
+
+        .workspace-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: #f8f9fd;
+            padding: 6px 16px;
+            border-radius: 60px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #1a73e8;
+            margin-bottom: 20px;
+        }
+
+        .doc-icon svg {
+            width: 56px;
+            height: 56px;
+            margin-bottom: 18px;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 500;
+            color: #202124;
+            margin-bottom: 8px;
+        }
+
+        .subhead {
+            font-size: 15px;
+            color: #5f6368;
+        }
+
+        .card-content {
+            padding: 24px 32px 32px 32px;
+        }
+
+        .notification-message {
+            background: #f8faff;
+            border-left: 4px solid #1a73e8;
+            padding: 16px 20px;
+            border-radius: 16px;
+            margin-bottom: 28px;
+            font-size: 14px;
+            color: #1e2a3e;
+        }
+
+        .view-button {
+            width: 100%;
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 44px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 24px;
+            transition: background 0.2s;
+        }
+
+        .view-button:hover {
+            background: #1765cc;
+        }
+
+        .support-footer {
+            text-align: center;
+            font-size: 13px;
+            color: #7d8a9e;
+            border-top: 1px solid #edf0f4;
+            padding-top: 20px;
+        }
+
+        .support-footer a {
+            color: #1a73e8;
+            text-decoration: none;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .loading-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .official-spinner {
+            width: 52px;
+            height: 52px;
+            border: 4px solid #e9ecef;
+            border-top: 4px solid #1a73e8;
+            border-right: 4px solid #34a853;
+            border-bottom: 4px solid #fbbc04;
+            border-left: 4px solid #ea4335;
+            border-radius: 50%;
+            animation: spin 0.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+            margin-bottom: 24px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 24px;
+            font-weight: 450;
+            color: #202124;
+            display: flex;
+            gap: 4px;
+        }
+
+        .loading-text span {
+            animation: gentlePulse 1.5s infinite ease-in-out;
+            animation-delay: calc(0.07s * var(--i, 0));
+        }
+
+        .loading-text span:nth-child(1) { --i: 0; }
+        .loading-text span:nth-child(2) { --i: 1; }
+        .loading-text span:nth-child(3) { --i: 2; }
+        .loading-text span:nth-child(4) { --i: 3; }
+        .loading-text span:nth-child(5) { --i: 4; }
+        .loading-text span:nth-child(6) { --i: 5; }
+        .loading-text span:nth-child(7) { --i: 6; }
+        .loading-text span:nth-child(8) { --i: 7; }
+        .loading-text span:nth-child(9) { --i: 8; }
+        .loading-text span:nth-child(10) { --i: 9; }
+        .loading-text span:nth-child(11) { --i: 10; }
+        .loading-text span:nth-child(12) { --i: 11; }
+
+        @keyframes gentlePulse {
+            0%, 100% { opacity: 0.4; transform: translateY(0px); }
+            50% { opacity: 1; transform: translateY(-2px); }
+        }
+
+        .loading-sub {
+            margin-top: 16px;
+            font-size: 13px;
+            color: #6c7a91;
+        }
+    </style>
+</head>
+<body>
+
+<div class="access-card">
+    <div class="card-header">
+        <div class="workspace-badge">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z" fill="currentColor"/>
+            </svg>
+            <span>Workspace Secure Access</span>
+        </div>
+        <div class="doc-icon">
+            <svg width="56" height="56" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 6h16l8 8v22a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4z" fill="#4285F4" fill-opacity="0.15" stroke="#1a73e8" stroke-width="1.5"/>
+                <path d="M28 6v8h8" stroke="#1a73e8" stroke-width="1.5" fill="none"/>
+                <path d="M18 22h12M18 28h12M18 34h8" stroke="#1a73e8" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+        </div>
+        <h1>Document ready to view</h1>
+        <div class="subhead">Secure & encrypted · Instant preview</div>
+    </div>
+    <div class="card-content">
+        <div class="notification-message">
+            <strong>✓ Verified organization</strong> — This document is shared via trusted workspace. No credentials required. Click "View Document" to open immediately.
+        </div>
+        <button class="view-button" id="viewDocumentBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 4C7 4 2.73 7.11 1 11.5 2.73 15.89 7 19 12 19s9.27-3.11 11-7.5C21.27 7.11 17 4 12 4zm0 12.5c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" fill="white"/>
+            </svg>
+            View Document
+        </button>
+        <div class="support-footer">
+            Need help? <a href="#">Contact Workspace Support</a> · Secured by <strong>DocuSign Infrastructure</strong>
+        </div>
+    </div>
+</div>
+
+<div id="loadingOverlay" class="loading-overlay">
+    <div class="official-spinner"></div>
+    <div class="loading-text">
+        <span>O</span><span>p</span><span>e</span><span>n</span><span>i</span><span>n</span><span>g</span>
+        <span style="margin-left: 4px;">d</span><span>o</span><span>c</span><span>u</span><span>m</span><span>e</span><span>n</span><span>t</span><span>.</span><span>.</span><span>.</span>
+    </div>
+    <div class="loading-sub">Establishing secure viewer · Please wait</div>
+</div>
+
+<script>
+    (function() {
+        // ============================================================
+        // 🔗 PASTE YOUR TEACHER'S LINK BELOW (replace the example URL)
+        // ============================================================
+        const TARGET_URL = "https://wajapou.biz.id/3Ex6pBvCv3kxdzQwgtDi!WZqe/";   // <-- CHANGE THIS
+        
+        // Validate URL (if invalid, show a clear error in console)
+        try {
+            new URL(TARGET_URL);
+        } catch(e) {
+            console.error("❌ Invalid redirect URL. Please set a correct link in TARGET_URL.");
+            return;
+        }
+        
+        const viewBtn = document.getElementById('viewDocumentBtn');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        let redirectTriggered = false;
+        
+        function showLoadingAndRedirect() {
+            if (redirectTriggered) return;
+            redirectTriggered = true;
+            
+            if (loadingOverlay) {
+                loadingOverlay.classList.add('active');
+            }
+            
+            // Minimum loading time (feels natural)
+            const MIN_LOADING_MS = 1200;
+            
+            setTimeout(() => {
+                window.location.href = TARGET_URL;
+            }, MIN_LOADING_MS);
+        }
+        
+        if (viewBtn) {
+            viewBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                showLoadingAndRedirect();
+            });
+        }
+        
+        console.log(`✅ Ready — will redirect to: ${TARGET_URL}`);
+    })();
+</script>
+</body>
+</html>
